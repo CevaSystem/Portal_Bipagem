@@ -220,6 +220,82 @@ function emitirBeepErro() {
   } catch (e) {}
 }
 
+// ---------- Alertas de horário e justificativas (a cada 60s, igual ao app atual) ----------
+// Os avisos não fecham com Enter: o operador precisa ver e clicar no botão.
+let timerAlertas = null;
+let ultimoMinutoAlertado = "";
+let coresOndasAlerta = null;
+
+function iniciarAlertas() {
+  clearInterval(timerAlertas);
+  verificarAlertas(false);
+  timerAlertas = setInterval(() => verificarAlertas(false), 60000);
+}
+
+async function verificarAlertas(incluirJustificativas) {
+  if (!perfilAtual) return;
+  let r;
+  try { r = await rpc("alertas_ativos", { p_incluir_just: !!incluirJustificativas }); } catch (e) { return; }
+  if (r.minuto !== ultimoMinutoAlertado) {
+    if (r.alertaUltimoDia) { ultimoMinutoAlertado = r.minuto; mostrarAvisoTravado("fimmes", "⚠️", "ATENÇÃO!!!", "var(--erro)", `<p class="aviso-grande">Realizar fechamento parcial dessa rota</p>`); }
+    if (r.alertaDiario) {
+      ultimoMinutoAlertado = r.minuto;
+      if (!coresOndasAlerta) { try { coresOndasAlerta = (await rpc("bip_configuracoes")).ondas; } catch (e) { coresOndasAlerta = []; } }
+      const cor = (o) => { const x = coresOndasAlerta.find((k) => k.nome === o); return x ? x.cor : "#333"; };
+      mostrarAvisoTravado("onda", "⏰", "ATENÇÃO!!", "var(--dourado)", `<p style="font-size:18px;font-weight:700;color:var(--texto-2)">Horário de corte para a onda:</p>
+        ${r.ondasDiario.map((o) => `<div class="aviso-onda" style="color:${esc(cor(o))}">${esc(o)}</div>`).join("")}`);
+    }
+  }
+  if (incluirJustificativas && r.pendentesJustificativa.length && paginaAtual === "inventario") abrirJustificativas(r.pendentesJustificativa);
+}
+
+function mostrarAvisoTravado(id, icone, titulo, cor, corpo) {
+  const ant = document.getElementById("aviso_" + id); if (ant) ant.remove();
+  const d = document.createElement("div");
+  d.className = "aviso-travado"; d.id = "aviso_" + id;
+  d.innerHTML = `<div class="aviso-travado-caixa" style="border-top-color:${cor}"><div style="font-size:52px">${icone}</div>
+    <h2 style="color:${cor}">${esc(titulo)}</h2>${corpo}
+    <button class="botao largo" type="button" style="background:${cor};height:54px;font-size:16px">CIENTE E FECHAR</button></div>`;
+  d.addEventListener("keydown", (e) => { if (ehTeclaEnter(e)) e.preventDefault(); });
+  d.querySelector("button").addEventListener("click", () => d.remove());
+  document.body.appendChild(d);
+  emitirBeepErro();
+  if (document.activeElement) document.activeElement.blur();
+}
+
+// Janela roxa: volumes com 2+ dias no chão precisam de motivo. Pode ser ignorada, mas volta.
+async function abrirJustificativas(vols) {
+  if (document.getElementById("aviso_just")) return;
+  let motivos;
+  try { motivos = await rpc("inv_motivos"); } catch (e) { return; }
+  const ops = `<option value="">-- Selecione um motivo --</option>` + motivos.map((m) => `<option>${esc(m)}</option>`).join("");
+  const d = document.createElement("div");
+  d.className = "aviso-travado"; d.id = "aviso_just";
+  d.innerHTML = `<div class="aviso-travado-caixa" style="border-top-color:#8e44ad;max-width:640px;text-align:left">
+    <h2 style="color:#8e44ad;margin-top:0">📋 AÇÃO NECESSÁRIA: JUSTIFICAR AGING</h2>
+    <p style="color:var(--texto-2)">Os volumes abaixo completaram 2 dias ou mais no chão e precisam ser justificados.</p>
+    <div class="tabela-caixa" style="max-height:50vh"><table class="tabela"><thead><tr><th>Volume</th><th>Justificativa</th></tr></thead><tbody>
+      ${vols.map((v, i) => `<tr><td><b>${esc(v)}</b></td><td><select class="entrada" data-just="${i}" style="height:38px;width:100%">${ops}</select></td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="modal-botoes" style="margin-top:14px"><button class="botao claro" type="button" id="justIgnorar">Ignorar por agora</button>
+      <button class="botao" type="button" id="justSalvar" style="background:#8e44ad">Gravar justificativas</button></div></div>`;
+  d.addEventListener("keydown", (e) => { if (ehTeclaEnter(e)) e.preventDefault(); });
+  document.body.appendChild(d);
+  if (document.activeElement) document.activeElement.blur();
+  d.querySelector("#justIgnorar").addEventListener("click", () => d.remove());
+  d.querySelector("#justSalvar").addEventListener("click", async () => {
+    const dados = [...d.querySelectorAll("[data-just]")].filter((s) => s.value).map((s) => ({ vol: vols[Number(s.dataset.just)], just: s.value }));
+    if (!dados.length) { toast("Nenhuma justificativa selecionada para salvar.", true); return; }
+    const b = d.querySelector("#justSalvar"); b.disabled = true; b.textContent = "⏳ Salvando...";
+    try {
+      await rpc("inv_salvar_justificativas", { p_dados: dados });
+      d.remove();
+      toast(`${dados.length} justificativa(s) gravada(s).`);
+      if (paginaAtual === "inventario" && PAGINAS.inventario.recarregar) PAGINAS.inventario.recarregar();
+    } catch (e) { toast("Erro ao gravar: " + mensagemErro(e), true); b.disabled = false; b.textContent = "Gravar justificativas"; }
+  });
+}
+
 // ---------- Exportação ----------
 // CSV com ";" e BOM: o Excel em português abre direto com acentos corretos
 function baixarCSV(nomeArquivo, colunas, linhas) {
@@ -298,6 +374,7 @@ async function entrarNoApp() {
   $("telaLogin").classList.add("oculto");
   $("telaApp").classList.remove("oculto");
   abrirPaginaDaURL();
+  iniciarAlertas();
 }
 
 async function iniciarApp() {
@@ -315,7 +392,7 @@ async function iniciarApp() {
     $("loginSenha").value = "";
     entrarNoApp();
   });
-  $("botaoSair").addEventListener("click", async () => { await sb.auth.signOut(); perfilAtual = null; mostrarLogin(); });
+  $("botaoSair").addEventListener("click", async () => { clearInterval(timerAlertas); await sb.auth.signOut(); perfilAtual = null; mostrarLogin(); });
   $("botaoMenu").addEventListener("click", () => $("telaApp").classList.toggle("menu-aberto"));
   window.addEventListener("hashchange", abrirPaginaDaURL);
 

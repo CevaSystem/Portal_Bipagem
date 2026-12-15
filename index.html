@@ -6,7 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>App GM – CEVA Sorocaba</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23002c5f'/><text x='32' y='42' font-size='26' font-family='Arial' font-weight='800' text-anchor='middle' fill='%23f39c12'>GM</text></svg>">
-  <link rel="stylesheet" href="css/estilo.css">
+  <!-- VERSÃO: ao publicar mudanças, troque o ?v= de todos os arquivos (o navegador baixa de novo) -->
+  <link rel="stylesheet" href="css/estilo.css?v=20261215d">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 </head>
@@ -58,7 +59,7 @@
         <a href="#/saida" data-pagina="saida"><span class="ic">📦</span>Saída GM</a>
         <a href="#/preta" data-pagina="preta"><span class="ic">⚫</span>Rota Preta</a>
         <a href="#/g3" data-pagina="g3"><span class="ic">🚚</span>Expresso G3</a>
-        <a class="desligado"><span class="ic">🗂️</span>Inventário<span class="tag">em breve</span></a>
+        <a href="#/inventario" data-pagina="inventario"><span class="ic">🗂️</span>Inventário</a>
         <a class="desligado"><span class="ic">🧾</span>Conferência CT-e<span class="tag">em breve</span></a>
         <a class="desligado"><span class="ic">🚛</span>Carregamento<span class="tag">em breve</span></a>
         <div class="menu-grupo so-lider">Liderança</div>
@@ -82,14 +83,15 @@
     </main>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/comum.js"></script>
-  <script src="js/dashboard.js"></script>
-  <script src="js/rastreio.js"></script>
-  <script src="js/banco.js"></script>
-  <script src="js/admin.js"></script>
-  <script src="js/bipagem.js"></script>
-  <script src="js/g3.js"></script>
+  <script src="js/config.js?v=20261215d"></script>
+  <script src="js/comum.js?v=20261215d"></script>
+  <script src="js/dashboard.js?v=20261215d"></script>
+  <script src="js/rastreio.js?v=20261215d"></script>
+  <script src="js/banco.js?v=20261215d"></script>
+  <script src="js/admin.js?v=20261215d"></script>
+  <script src="js/bipagem.js?v=20261215d"></script>
+  <script src="js/g3.js?v=20261215d"></script>
+  <script src="js/inventario.js?v=20261215d"></script>
   <script>iniciarApp();</script>
 </body>
 </html>

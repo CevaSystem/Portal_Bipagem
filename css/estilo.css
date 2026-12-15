@@ -238,11 +238,14 @@ table.tabela { border-collapse: separate; border-spacing: 0; width: 100%; font-s
   font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25);
 }
 .bip-tag { position: absolute; top: -10px; right: -8px; background: var(--dourado); color: #1b1300; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 10px; }
-.bip-area { border-top: 2px dashed var(--borda); padding-top: 18px; margin-top: 8px; display: grid; gap: 14px; }
-.bip-input { height: 72px; font-size: 26px; font-weight: 700; text-align: center; border-width: 3px; letter-spacing: 1px; }
+.bip-area { border-top: 2px dashed var(--borda); padding-top: 20px; margin-top: 8px; display: flex; flex-direction: column; gap: 16px; }
+.bip-input { width: 100%; height: 110px; font-size: 38px; font-weight: 800; text-align: center; border-width: 4px; letter-spacing: 2px; border-radius: 14px; background: #fdfdfd; }
+.bip-input::placeholder { font-size: 22px; font-weight: 600; letter-spacing: .5px; color: var(--texto-3); }
 .bip-input:focus { border-color: var(--dourado) !important; box-shadow: 0 0 0 4px rgba(243,156,18,.2); }
-.bip-finalizar { height: 62px; font-size: 18px; background: var(--ok); }
-.bip-tabela tr.recusado td { background: #fdecec; }
+.bip-finalizar { width: 100%; height: 64px; font-size: 18px; background: var(--ok); }
+.bip-tabela tr.recusado td, .tabela tr.recusado td { background: #fdecec; }
+.tabela tr.salvo td { background: #f1fbf5; }
+.tabela tr.critico td { color: #a61b1b; font-weight: 600; }
 .bip-alerta { position: fixed; inset: 0; background: rgba(10, 10, 20, .8); display: grid; place-items: center; z-index: 70; padding: 16px; }
 .bip-alerta-caixa { background: #fff; border-radius: 16px; border-top: 8px solid var(--erro); max-width: 560px; width: 100%; padding: 26px; text-align: center; }
 .bip-alerta-caixa h2 { color: var(--erro); margin: 6px 0; font-size: 24px; }
@@ -252,6 +255,14 @@ table.tabela { border-collapse: separate; border-spacing: 0; width: 100%; font-s
 .bip-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .bip-chips span { background: #eef1f6; border-radius: 6px; padding: 2px 6px; font-size: 11px; }
 .btn-lider.liberado { background: var(--ok); color: #fff; border-color: var(--ok); }
+
+/* ---------- AVISOS TRAVADOS (corte de onda, fim de mês, justificativas) ---------- */
+.aviso-travado { position: fixed; inset: 0; background: rgba(0, 0, 0, .82); display: grid; place-items: center; z-index: 90; padding: 16px; }
+.aviso-travado-caixa { background: #fff; border-radius: 16px; border-top: 8px solid var(--dourado); max-width: 520px; width: 100%; padding: 30px; text-align: center; max-height: 92vh; overflow: auto; }
+.aviso-travado-caixa h2 { margin: 6px 0 12px; font-size: 26px; }
+.aviso-grande { font-size: 22px; font-weight: 700; line-height: 1.5; margin: 0 0 24px; }
+.aviso-onda { font-size: 38px; font-weight: 900; text-transform: uppercase; margin-bottom: 14px; }
+.abas { display: flex; gap: 6px; }
 
 /* ---------- TABLET / CELULAR ---------- */
 @media (max-width: 1100px) {
