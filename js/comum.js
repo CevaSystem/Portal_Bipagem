@@ -6,6 +6,9 @@ const FUSO = "America/Sao_Paulo";
 let perfilAtual = null;          // { nome, papel }
 const PAGINAS = {};              // cada arquivo de página se registra aqui
 let paginaAtual = null;
+const NOME_PAPEL = { ADMIN: "ADMIN", LIDER: "LÍDER", OPERADOR: "OPERADOR" };
+const ehLider = () => !!perfilAtual && (perfilAtual.papel === "LIDER" || perfilAtual.papel === "ADMIN");
+const ehAdmin = () => !!perfilAtual && perfilAtual.papel === "ADMIN";
 
 // ---------- Utilidades ----------
 const $ = (id) => document.getElementById(id);
@@ -93,6 +96,39 @@ function esperarChart() {
   });
 }
 
+// ---------- Janela (modal) ----------
+// Abre uma janela por cima da página. Fecha com o X, Esc ou clicando fora.
+function abrirModal(titulo, corpoHTML, largura) {
+  fecharModal();
+  const fundo = document.createElement("div");
+  fundo.className = "modal-fundo";
+  fundo.innerHTML = `<div class="modal" style="max-width:${largura || 560}px" role="dialog" aria-modal="true">
+    <div class="modal-cab"><h2>${esc(titulo)}</h2><button class="modal-x" type="button" aria-label="Fechar">×</button></div>
+    <div class="modal-corpo">${corpoHTML}</div></div>`;
+  fundo.addEventListener("mousedown", (ev) => { if (ev.target === fundo) fecharModal(); });
+  fundo.querySelector(".modal-x").addEventListener("click", fecharModal);
+  document.body.appendChild(fundo);
+  document.addEventListener("keydown", escFecha);
+  const primeiro = fundo.querySelector("input:not([type=hidden]):not([disabled]), select, textarea");
+  if (primeiro) setTimeout(() => primeiro.focus(), 30);
+  return fundo.querySelector(".modal");
+}
+function fecharModal() {
+  document.querySelectorAll(".modal-fundo").forEach((m) => m.remove());
+  document.removeEventListener("keydown", escFecha);
+}
+function escFecha(ev) { if (ev.key === "Escape") fecharModal(); }
+
+// Converte timestamp do banco para o campo <input type="datetime-local"> (horário de Brasília)
+function paraCampoDataHora(v) {
+  if (!v) return "";
+  const d = new Date(v);
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`;
+}
+const doCampoDataHora = (v) => (v ? (v.length === 16 ? v + ":00" : v) + "-03:00" : null);
+
 // ---------- Exportação ----------
 // CSV com ";" e BOM: o Excel em português abre direto com acentos corretos
 function baixarCSV(nomeArquivo, colunas, linhas) {
@@ -166,8 +202,8 @@ async function entrarNoApp() {
   }
   perfilAtual = perfil;
   $("usuarioNome").textContent = perfil.nome;
-  $("usuarioPapel").textContent = perfil.papel === "LIDER" ? "LÍDER" : "OPERADOR";
-  document.querySelectorAll(".so-lider").forEach((el) => el.classList.toggle("oculto", perfil.papel !== "LIDER"));
+  $("usuarioPapel").textContent = NOME_PAPEL[perfil.papel];
+  document.querySelectorAll(".so-lider").forEach((el) => el.classList.toggle("oculto", !ehLider()));
   $("telaLogin").classList.add("oculto");
   $("telaApp").classList.remove("oculto");
   abrirPaginaDaURL();
@@ -201,7 +237,7 @@ function abrirPaginaDaURL() {
   if (!perfilAtual) return;
   let nome = (location.hash.replace(/^#\/?/, "").split("?")[0]) || "dashboard";
   const pag = PAGINAS[nome];
-  if (!pag || (pag.soLider && perfilAtual.papel !== "LIDER")) { location.hash = "#/dashboard"; return; }
+  if (!pag || (pag.soLider && !ehLider())) { location.hash = "#/dashboard"; return; }
   if (paginaAtual && PAGINAS[paginaAtual].sair) PAGINAS[paginaAtual].sair();
   paginaAtual = nome;
   document.querySelectorAll("#menu a[data-pagina]").forEach((a) => a.classList.toggle("ativo", a.dataset.pagina === nome));

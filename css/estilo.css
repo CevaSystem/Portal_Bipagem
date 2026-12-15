@@ -196,6 +196,24 @@ table.tabela { border-collapse: separate; border-spacing: 0; width: 100%; font-s
 }
 .toast.erro { background: var(--erro); }
 
+/* ---------- JANELA (MODAL) ---------- */
+.modal-fundo { position: fixed; inset: 0; background: rgba(10, 20, 40, .45); display: grid; place-items: center; z-index: 60; padding: 16px; }
+.modal { background: #fff; border-radius: 16px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, .3); }
+.modal-cab { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 6px; }
+.modal-cab h2 { margin: 0; font-size: 18px; color: var(--azul); }
+.modal-x { border: 0; background: transparent; font-size: 26px; line-height: 1; cursor: pointer; color: var(--texto-3); padding: 4px 8px; }
+.modal-corpo { padding: 10px 20px 20px; overflow: auto; }
+.form-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.form-grade .inteiro { grid-column: 1 / -1; }
+.form-grade textarea.entrada { height: 90px; padding: 10px 14px; resize: vertical; }
+.modal-botoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+.modal-botoes .esquerda { margin-right: auto; }
+.botao.perigo { background: #fff; color: var(--erro); border-color: #f3c4c4; }
+.botao.perigo:hover { background: #fdecec; filter: none; }
+.botao-editar { border: 0; background: transparent; cursor: pointer; color: var(--azul-2); font-size: 15px; padding: 2px 6px; border-radius: 6px; }
+.botao-editar:hover { background: var(--azul-claro); }
+.ajuda { font-size: 12px; color: var(--texto-3); margin: -8px 0 12px; }
+
 /* ---------- TABLET / CELULAR ---------- */
 @media (max-width: 1100px) {
   .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -209,4 +227,5 @@ table.tabela { border-collapse: separate; border-spacing: 0; width: 100%; font-s
   .principal { padding: 18px 16px 40px; }
   .filtros .entrada { width: 100%; }
   .filtros .campo { flex: 1 1 140px; }
+  .form-grade { grid-template-columns: minmax(0, 1fr); }
 }

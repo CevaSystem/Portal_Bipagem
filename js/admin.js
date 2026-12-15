@@ -12,18 +12,70 @@ PAGINAS.admin = (() => {
         <div class="cartao" id="cPrev"><h2>Previsão</h2><div class="carregando">Calculando...</div></div>
       </div>
       <div class="espaco"></div>
-      <div class="grade g-2">
-        <div class="cartao"><h2>Espaço por tabela</h2><div id="cTabelas" class="tabela-caixa" style="max-height:420px"></div></div>
-        <div class="cartao"><h2>Usuários</h2><div id="cUsuarios"><div class="carregando">Carregando...</div></div>
-          <div class="aviso info" style="margin-top:14px">
-            <b>Para criar um usuário:</b> no painel do Supabase, abra <b>Authentication → Users → Add user → Create new user</b>.
-            Em e-mail use <b>nome@${esc(CONFIG_APP.DOMINIO_LOGIN)}</b> (no site a pessoa digita só <b>nome</b>), defina a senha
-            e marque <b>Auto Confirm User</b>. Ele aparece aqui como OPERADOR; mude para LÍDER se precisar.
-          </div>
+      <div class="cartao">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
+          <h2 style="margin:0">Usuários</h2>
+          <button class="botao dourado pequeno" id="botaoNovoUsuario" type="button">+ Novo usuário</button>
         </div>
-      </div>`;
+        <div id="cUsuarios"><div class="carregando">Carregando...</div></div>
+      </div>
+      <div class="espaco"></div>
+      <div class="cartao"><h2>Espaço por tabela</h2><div id="cTabelas" class="tabela-caixa" style="max-height:420px"></div></div>`;
+    $("botaoNovoUsuario").addEventListener("click", formNovoUsuario);
     carregarUso();
     carregarUsuarios();
+  }
+
+  // ---------- Criar usuário pelo site ----------
+  function formNovoUsuario() {
+    const papeis = ehAdmin() ? ["OPERADOR", "LIDER", "ADMIN"] : ["OPERADOR", "LIDER"];
+    const modal = abrirModal("Novo usuário", `
+      <form id="formNovoUsuario" autocomplete="off"><div class="form-grade">
+        <div class="campo"><label for="nuNome">Nome *</label><input class="entrada" id="nuNome" required></div>
+        <div class="campo"><label for="nuLogin">Login *</label><input class="entrada" id="nuLogin" required autocapitalize="off" spellcheck="false" placeholder="ex.: joao.silva"></div>
+        <div class="campo"><label for="nuSenha">Senha * (mín. 8)</label><input class="entrada" id="nuSenha" type="text" required minlength="8" autocomplete="new-password"></div>
+        <div class="campo"><label for="nuPapel">Papel</label><select class="entrada" id="nuPapel">${papeis.map((p) => `<option value="${p}">${NOME_PAPEL[p]}</option>`).join("")}</select></div>
+      </div>
+      <p class="ajuda" style="margin:0 0 6px">O login aceita letras, números, ponto e traço, sem espaço. A pessoa entra digitando o login e a senha.</p>
+      <div class="msg-erro" id="nuErro"></div>
+      <div class="modal-botoes"><button class="botao claro" type="button" id="nuCancelar">Cancelar</button>
+        <button class="botao dourado" type="submit" id="nuSalvar">Criar usuário</button></div></form>`);
+    // sugere o login a partir do nome
+    $("nuNome").addEventListener("input", () => {
+      if ($("nuLogin").dataset.mexeu) return;
+      $("nuLogin").value = $("nuNome").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, ".").replace(/[^a-z0-9.-]/g, "");
+    });
+    $("nuLogin").addEventListener("input", () => ($("nuLogin").dataset.mexeu = "1"));
+    modal.querySelector("#nuCancelar").addEventListener("click", fecharModal);
+    modal.querySelector("#formNovoUsuario").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      $("nuSalvar").disabled = true; $("nuErro").textContent = "";
+      try {
+        await rpc("criar_usuario", { p_login: $("nuLogin").value, p_senha: $("nuSenha").value, p_nome: $("nuNome").value, p_papel: $("nuPapel").value });
+        fecharModal();
+        toast("Usuário criado. Já pode entrar no app.");
+        carregarUsuarios();
+      } catch (e) { $("nuErro").textContent = mensagemErro(e); $("nuSalvar").disabled = false; }
+    });
+  }
+
+  function formTrocarSenha(u) {
+    const modal = abrirModal(`Nova senha – ${u.nome}`, `
+      <form id="formSenha" autocomplete="off">
+        <div class="campo"><label for="tsSenha">Nova senha (mín. 8)</label><input class="entrada" id="tsSenha" type="text" required minlength="8" autocomplete="new-password"></div>
+        <div class="msg-erro" id="tsErro"></div>
+        <div class="modal-botoes"><button class="botao claro" type="button" id="tsCancelar">Cancelar</button>
+          <button class="botao dourado" type="submit" id="tsSalvar">Trocar senha</button></div></form>`, 420);
+    modal.querySelector("#tsCancelar").addEventListener("click", fecharModal);
+    modal.querySelector("#formSenha").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      $("tsSalvar").disabled = true; $("tsErro").textContent = "";
+      try {
+        await rpc("trocar_senha_usuario", { p_user_id: u.user_id, p_senha: $("tsSenha").value });
+        fecharModal();
+        toast(`Senha de ${u.nome} trocada.`);
+      } catch (e) { $("tsErro").textContent = mensagemErro(e); $("tsSalvar").disabled = false; }
+    });
   }
 
   async function carregarUso() {
@@ -85,17 +137,20 @@ PAGINAS.admin = (() => {
       ${usuarios.map((u, i) => `<tr>
         <td><b>${esc(u.nome)}</b>${u.eu ? ' <span class="selo">você</span>' : ""}</td>
         <td>${esc((u.login || "").replace("@" + CONFIG_APP.DOMINIO_LOGIN, ""))}</td>
-        <td>${u.papel === "LIDER" ? '<span class="selo alerta">LÍDER</span>' : '<span class="selo">OPERADOR</span>'}
+        <td>${u.papel === "ADMIN" ? '<span class="selo erro">ADMIN</span>' : u.papel === "LIDER" ? '<span class="selo alerta">LÍDER</span>' : '<span class="selo">OPERADOR</span>'}
             ${u.ativo ? "" : '<span class="selo erro">bloqueado</span>'}</td>
         <td>${u.ultimo_acesso ? fmtDataHora(u.ultimo_acesso) : "nunca"}</td>
-        <td>${u.eu ? "" : `<button class="botao claro pequeno" data-papel="${i}">${u.papel === "LIDER" ? "Tornar operador" : "Tornar líder"}</button>
-              <button class="botao claro pequeno" data-ativo="${i}">${u.ativo ? "Bloquear" : "Desbloquear"}</button>`}</td>
+        <td style="display:flex;gap:6px">${podeMexer(u) || u.eu ? `<button class="botao claro pequeno" data-senha="${i}">Trocar senha</button>` : ""}
+          ${podeMexer(u) && !u.eu ? `<select class="entrada" data-papel="${i}" style="height:34px;width:auto;font-size:13px">
+              ${papeisPermitidos().map((p) => `<option value="${p}" ${p === u.papel ? "selected" : ""}>${NOME_PAPEL[p]}</option>`).join("")}</select>
+            <button class="botao claro pequeno" data-ativo="${i}">${u.ativo ? "Bloquear" : "Desbloquear"}</button>` : ""}</td>
       </tr>`).join("") || `<tr><td colspan="5" class="vazio">Nenhum usuário</td></tr>`}
       </tbody></table></div>`;
-    $("cUsuarios").querySelectorAll("[data-papel]").forEach((b) => b.addEventListener("click", () => {
-      const u = usuarios[Number(b.dataset.papel)];
-      alterar(u, { papel: u.papel === "LIDER" ? "OPERADOR" : "LIDER" });
+    $("cUsuarios").querySelectorAll("[data-papel]").forEach((s) => s.addEventListener("change", () => {
+      const u = usuarios[Number(s.dataset.papel)];
+      alterar(u, { papel: s.value });
     }));
+    $("cUsuarios").querySelectorAll("[data-senha]").forEach((b) => b.addEventListener("click", () => formTrocarSenha(usuarios[Number(b.dataset.senha)])));
     $("cUsuarios").querySelectorAll("[data-ativo]").forEach((b) => b.addEventListener("click", () => {
       const u = usuarios[Number(b.dataset.ativo)];
       if (u.ativo && !confirm(`Bloquear ${u.nome}? Essa pessoa não vai conseguir entrar no app.`)) return;
@@ -103,9 +158,13 @@ PAGINAS.admin = (() => {
     }));
   }
 
+  // Líder mexe em operadores e líderes; só o ADMIN mexe em ADMIN
+  const papeisPermitidos = () => (ehAdmin() ? ["OPERADOR", "LIDER", "ADMIN"] : ["OPERADOR", "LIDER"]);
+  const podeMexer = (u) => u.papel !== "ADMIN" || ehAdmin();
+
   async function alterar(u, mudanca) {
-    const { error } = await sb.from("perfis").update(mudanca).eq("user_id", u.user_id);
-    if (error) return toast(mensagemErro(error), true);
+    const { data, error } = await sb.from("perfis").update(mudanca).eq("user_id", u.user_id).select();
+    if (error || !data || !data.length) { toast(error ? mensagemErro(error) : "O banco não aceitou a alteração.", true); carregarUsuarios(); return; }
     toast("Usuário atualizado.");
     carregarUsuarios();
   }
