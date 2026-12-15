@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>App GM – CEVA Sorocaba</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23002c5f'/><text x='32' y='42' font-size='26' font-family='Arial' font-weight='800' text-anchor='middle' fill='%23f39c12'>GM</text></svg>">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+
+  <!-- ============ LOGIN ============ -->
+  <div id="telaLogin" class="tela-login oculto">
+    <form class="caixa-login" id="formLogin" autocomplete="on">
+      <div class="barra-logos">
+        <img src="img/logo-ceva.png" alt="CEVA Logistics" onerror="this.style.visibility='hidden'">
+        <img src="img/logo-gm.png" alt="GM" onerror="this.style.visibility='hidden'">
+      </div>
+      <div class="marca">
+        <div class="marca-icone">GM</div>
+        <div>
+          <div class="marca-titulo">App GM</div>
+          <div class="marca-sub">CEVA Logistics · Sorocaba</div>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="loginUsuario">Usuário</label>
+        <input class="entrada" id="loginUsuario" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+      </div>
+      <div class="campo">
+        <label for="loginSenha">Senha</label>
+        <input class="entrada" id="loginSenha" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="msg-erro" id="loginErro"></div>
+      <button class="botao dourado largo" id="botaoEntrar" type="submit">Entrar</button>
+    </form>
+  </div>
+
+  <!-- ============ APLICAÇÃO ============ -->
+  <div id="telaApp" class="app oculto">
+    <aside class="lateral">
+      <div class="marca">
+        <div class="marca-icone">GM</div>
+        <div>
+          <div class="marca-titulo">App GM</div>
+          <div class="marca-sub">CEVA · Sorocaba</div>
+        </div>
+      </div>
+      <nav class="menu" id="menu">
+        <div class="menu-grupo">Acompanhamento</div>
+        <a href="#/dashboard" data-pagina="dashboard"><span class="ic">📊</span>Dashboard</a>
+        <a href="#/rastreio" data-pagina="rastreio"><span class="ic">🔎</span>Rastreio</a>
+        <div class="menu-grupo">Operação</div>
+        <a class="desligado"><span class="ic">📦</span>Saída GM<span class="tag">em breve</span></a>
+        <a class="desligado"><span class="ic">⚫</span>Rota Preta<span class="tag">em breve</span></a>
+        <a class="desligado"><span class="ic">🚚</span>Expresso G3<span class="tag">em breve</span></a>
+        <a class="desligado"><span class="ic">🗂️</span>Inventário<span class="tag">em breve</span></a>
+        <a class="desligado"><span class="ic">🧾</span>Conferência CT-e<span class="tag">em breve</span></a>
+        <a class="desligado"><span class="ic">🚛</span>Carregamento<span class="tag">em breve</span></a>
+        <div class="menu-grupo so-lider">Liderança</div>
+        <a href="#/banco" data-pagina="banco" class="so-lider"><span class="ic">🗄️</span>Banco de Dados</a>
+        <a href="#/admin" data-pagina="admin" class="so-lider"><span class="ic">⚙️</span>Administração</a>
+      </nav>
+      <div class="usuario">
+        <b id="usuarioNome">—</b>
+        <span class="papel" id="usuarioPapel"></span>
+        <button class="botao pequeno" id="botaoSair" type="button">Sair</button>
+      </div>
+    </aside>
+
+    <main class="principal">
+      <div class="barra-logos topo-logos">
+        <img src="img/logo-ceva.png" alt="CEVA Logistics" onerror="this.style.visibility='hidden'">
+        <button class="botao claro pequeno botao-menu" id="botaoMenu" type="button">☰ Menu</button>
+        <img src="img/logo-gm.png" alt="GM" onerror="this.style.visibility='hidden'">
+      </div>
+      <div id="conteudo"></div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/comum.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/rastreio.js"></script>
+  <script src="js/banco.js"></script>
+  <script src="js/admin.js"></script>
+  <script>iniciarApp();</script>
+</body>
+</html>
