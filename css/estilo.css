@@ -83,6 +83,18 @@ a { color: var(--azul-2); }
 .lateral {
   background: var(--azul); color: #cdd8ea; display: flex; flex-direction: column; padding: 20px 14px;
   position: sticky; top: 0; height: 100vh;
+  overflow-y: auto; overscroll-behavior: contain;   /* tela baixa: o menu rola em vez de esconder itens */
+}
+.lateral > * { flex-shrink: 0; }
+.lateral::-webkit-scrollbar { width: 6px; }
+.lateral::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .2); border-radius: 3px; }
+/* Tela com pouca altura: menu mais compacto */
+@media (max-height: 820px) {
+  .lateral { padding: 12px 12px; }
+  .lateral .marca { margin: 0 8px 12px; }
+  .menu-grupo { margin: 10px 12px 4px; }
+  .menu a { padding: 7px 12px; }
+  .usuario { margin-top: 12px; padding: 10px; }
 }
 .lateral .marca { margin: 4px 8px 26px; }
 .lateral .marca-icone { background: rgba(255, 255, 255, .1); }
