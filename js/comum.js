@@ -35,6 +35,13 @@ function fmtDataHora(v) {
   if (isNaN(d)) return esc(v);
   return d.toLocaleString("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
+// "15:10" ou "15/12 15:10" (horário de Brasília)
+function fmtCurto(v, comDia) {
+  if (!v) return "";
+  const o = { timeZone: FUSO, hour: "2-digit", minute: "2-digit" };
+  if (comDia) Object.assign(o, { day: "2-digit", month: "2-digit" });
+  return new Date(v).toLocaleString("pt-BR", o).replace(",", "");
+}
 function fmtData(v) {
   if (!v) return "";
   // "2026-12-15" (data pura) não pode sofrer fuso

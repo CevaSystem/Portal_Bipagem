@@ -264,6 +264,48 @@ table.tabela { border-collapse: separate; border-spacing: 0; width: 100%; font-s
 .aviso-onda { font-size: 38px; font-weight: 900; text-transform: uppercase; margin-bottom: 14px; }
 .abas { display: flex; gap: 6px; }
 
+/* ---------- CONTROLE DE CARREGAMENTO ---------- */
+.car-galpao { font-weight: 800; color: var(--azul); margin: 14px 0 8px; padding-left: 10px; border-left: 4px solid var(--dourado); }
+.car-galpao:first-child { margin-top: 0; }
+.car-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.car-cartao { background: #fff; border: 1px solid var(--borda); border-top: 5px solid var(--azul); border-radius: 12px; padding: 12px 14px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.car-cartao:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 44, 95, .12); }
+.car-topo { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.car-ondas { font-weight: 800; font-size: 16px; }
+.car-id { font-size: 12px; color: var(--azul); margin: 4px 0; }
+.car-id span { color: #e67e22; font-weight: 700; }
+.car-num { color: var(--texto-2); font-size: 13px; }
+.car-num b { color: var(--texto); }
+.car-num .grande { font-size: 20px; }
+.car-conf { margin-top: 10px; padding: 8px 10px; border-radius: 8px; font-size: 11px; line-height: 1.4; }
+.car-conf.ok { background: #e8f8f0; border-left: 4px solid var(--ok); }
+.car-conf.ok div { color: var(--ok); font-weight: 700; }
+.car-conf.erro { background: #fdeeee; border-left: 4px solid var(--erro); }
+.car-conf.erro div { color: var(--erro); font-weight: 700; }
+.car-check { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--borda); cursor: pointer; }
+.car-check input { transform: scale(1.3); }
+.car-check small { margin-left: auto; color: var(--texto-2); }
+.rel-rolagem { overflow-x: auto; background: #e9edf3; padding: 20px; border-radius: 12px; }
+
+/* ---------- CONFERÊNCIA CT-E ---------- */
+.cte-progresso { height: 22px; background: #e6e9ef; border-radius: 11px; overflow: hidden; margin-top: 8px; }
+.cte-progresso > div { height: 100%; width: 0; background: linear-gradient(90deg, #8e44ad, #9b59b6); color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 22px; transition: width .4s; }
+.cte-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.cte-caixa { background: #fff; border: 1px solid var(--borda); border-top: 5px solid; border-radius: 12px; overflow: hidden; }
+.cte-caixa.vazia { opacity: .45; }
+.cte-caixa .cab { padding: 10px 14px; border-bottom: 1px solid var(--borda); }
+.cte-caixa .cab h4 { margin: 0; font-size: 13px; }
+.cte-caixa .cab small { color: var(--texto-2); }
+.cte-caixa .qtd { font-size: 26px; font-weight: 800; padding: 10px 14px 4px; }
+.cte-caixa .lista { max-height: 260px; overflow: auto; padding: 0 14px 14px; font-family: monospace; font-size: 12px; }
+.cte-caixa .lista > div { padding: 4px 8px; border-radius: 6px; margin-bottom: 3px; }
+.cte-ctrc { display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #eaf3fa; border: 1px solid #9cc7e8; }
+.cte-ctrc-vols { margin: -2px 0 6px 10px; border-left: 2px solid #3498db; padding: 2px 8px !important; color: #1d6fa5; background: #f4f9fd; }
+.cte-ok { background: #e5f5ec; border: 2px solid var(--ok); color: #155724; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 14px; }
+.cte-ok h2 { margin: 0 0 6px; }
+.cte-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
+.rot-mini { font-size: 11px; color: var(--texto-3); font-weight: 700; text-transform: uppercase; }
+
 /* ---------- TABLET / CELULAR ---------- */
 @media (max-width: 1100px) {
   .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -277,6 +319,6 @@ table.tabela { border-collapse: separate; border-spacing: 0; width: 100%; font-s
   .principal { padding: 18px 16px 40px; }
   .filtros .entrada { width: 100%; }
   .filtros .campo { flex: 1 1 140px; }
-  .form-grade { grid-template-columns: minmax(0, 1fr); }
+  .form-grade, .cte-form { grid-template-columns: minmax(0, 1fr); }
   .bip-cab, .bip-cab.dois { grid-template-columns: minmax(0, 1fr); }
 }

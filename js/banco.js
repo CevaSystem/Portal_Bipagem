@@ -174,15 +174,20 @@ function criarPaginaTabelas(opcoes) {
       <div class="cartao">
         <div id="dicaTabela"></div>
         <form class="filtros" id="formFiltros"></form>
+        <div class="barra-tabela" style="margin:0 0 10px">
+          <span id="infoTabelaTopo"></span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="botao dourado pequeno oculto" id="botaoNovo" type="button">+ Novo</button>
+            <button class="botao pequeno" id="expXlsx" type="button">⬇ Excel</button>
+            <button class="botao pequeno" id="expCsv" type="button">⬇ CSV</button>
+          </span>
+        </div>
         <div class="tabela-caixa" id="caixaTabela"></div>
         <div class="barra-tabela">
           <span id="infoTabela"></span>
           <span style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="botao dourado pequeno oculto" id="botaoNovo" type="button">+ Novo</button>
             <button class="botao claro pequeno" id="pagAnt" type="button">‹ Anterior</button>
             <button class="botao claro pequeno" id="pagProx" type="button">Próxima ›</button>
-            <button class="botao pequeno" id="expXlsx" type="button">⬇ Excel</button>
-            <button class="botao pequeno" id="expCsv" type="button">⬇ CSV</button>
           </span>
         </div>
       </div>`;
@@ -256,7 +261,7 @@ function criarPaginaTabelas(opcoes) {
     const meu = ++pedido;
     const tab = atual;
     $("caixaTabela").innerHTML = `<div class="carregando">Carregando...</div>`;
-    $("infoTabela").textContent = "";
+    $("infoTabela").textContent = ""; $("infoTabelaTopo").textContent = "";
     const filtrado = temFiltro();
     // Sem filtro, a contagem exata da tabela grande é lenta: usa a estimativa do banco
     const estimar = !filtrado && tab.tabela === "vw_base_gm";
@@ -272,6 +277,7 @@ function criarPaginaTabelas(opcoes) {
     const de = data.length ? pagina * POR_PAGINA + 1 : 0;
     const ate = pagina * POR_PAGINA + data.length;
     $("infoTabela").textContent = `${fmtNum(de)}–${fmtNum(ate)} de ${estimar ? "cerca de " : ""}${fmtNum(count)} registros`;
+    $("infoTabelaTopo").textContent = $("infoTabela").textContent;
     $("pagAnt").disabled = pagina === 0;
     $("pagProx").disabled = count !== null && ate >= count;
   }
@@ -292,7 +298,7 @@ function criarPaginaTabelas(opcoes) {
       // Busca em lotes de 1000, mostrando o andamento
       const linhas = [];
       for (let ini = 0; ini < count; ini += LOTE_EXPORT) {
-        $("infoTabela").textContent = `Exportando... ${fmtNum(Math.min(ini + LOTE_EXPORT, count))} de ${fmtNum(count)}`;
+        $("infoTabelaTopo").textContent = `Exportando... ${fmtNum(Math.min(ini + LOTE_EXPORT, count))} de ${fmtNum(count)}`;
         const { data, error: e2 } = await consulta(null).range(ini, ini + LOTE_EXPORT - 1);
         if (e2) throw e2;
         linhas.push(...data);
