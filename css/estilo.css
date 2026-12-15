@@ -214,6 +214,45 @@ table.tabela { border-collapse: separate; border-spacing: 0; width: 100%; font-s
 .botao-editar:hover { background: var(--azul-claro); }
 .ajuda { font-size: 12px; color: var(--texto-3); margin: -8px 0 12px; }
 
+/* ---------- BIPAGEM ---------- */
+.bip-cab { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+.bip-cab.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bip-cab .entrada:disabled { background: #f3f5f9; color: var(--texto); opacity: 1; }
+.bip-totais { display: flex; gap: 28px; align-items: baseline; flex-wrap: wrap; background: var(--azul-claro); border-radius: 10px; padding: 10px 16px; margin: 4px 0 6px; font-weight: 700; color: var(--azul); font-size: 13px; }
+.bip-totais b { font-size: 24px; margin-left: 6px; }
+.bip-totais span { color: var(--texto-2); font-size: 18px; }
+.bip-carga { margin-left: auto; font-size: 14px; }
+.bip-carga b { font-size: 18px; color: var(--dourado-escuro); }
+.bip-mapas { display: flex; gap: 14px; overflow-x: auto; padding: 16px 6px 10px; }
+.bip-mapa {
+  min-width: 150px; padding: 14px 12px 12px; border-radius: 12px; border: 2px solid var(--borda); background: #fff; text-align: center;
+  position: relative; cursor: pointer; transition: transform .15s, background .15s; flex: 0 0 auto;
+}
+.bip-mapa.foco { border-color: var(--azul-2); background: #eaf1fb; transform: scale(1.04); }
+.bip-mapa.completo { border-color: var(--ok); background: var(--ok); color: #fff; }
+.bip-mapa.excesso { border-color: var(--erro); background: #fde8e8; color: var(--erro); }
+.bip-mapa-cod { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.bip-mapa-num { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bip-mapa-x {
+  position: absolute; top: -10px; left: -10px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--erro); color: #fff;
+  font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+.bip-tag { position: absolute; top: -10px; right: -8px; background: var(--dourado); color: #1b1300; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 10px; }
+.bip-area { border-top: 2px dashed var(--borda); padding-top: 18px; margin-top: 8px; display: grid; gap: 14px; }
+.bip-input { height: 72px; font-size: 26px; font-weight: 700; text-align: center; border-width: 3px; letter-spacing: 1px; }
+.bip-input:focus { border-color: var(--dourado) !important; box-shadow: 0 0 0 4px rgba(243,156,18,.2); }
+.bip-finalizar { height: 62px; font-size: 18px; background: var(--ok); }
+.bip-tabela tr.recusado td { background: #fdecec; }
+.bip-alerta { position: fixed; inset: 0; background: rgba(10, 10, 20, .8); display: grid; place-items: center; z-index: 70; padding: 16px; }
+.bip-alerta-caixa { background: #fff; border-radius: 16px; border-top: 8px solid var(--erro); max-width: 560px; width: 100%; padding: 26px; text-align: center; }
+.bip-alerta-caixa h2 { color: var(--erro); margin: 6px 0; font-size: 24px; }
+.bip-alerta-caixa p { white-space: pre-line; font-size: 17px; font-weight: 600; margin: 0 0 18px; }
+.bip-input-alerta { border-color: var(--erro) !important; background: #fff5f5; color: var(--erro); margin-bottom: 14px; width: 100%; height: 60px; font-size: 22px; }
+.bip-recup { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #eef1f6; }
+.bip-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.bip-chips span { background: #eef1f6; border-radius: 6px; padding: 2px 6px; font-size: 11px; }
+.btn-lider.liberado { background: var(--ok); color: #fff; border-color: var(--ok); }
+
 /* ---------- TABLET / CELULAR ---------- */
 @media (max-width: 1100px) {
   .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -228,4 +267,5 @@ table.tabela { border-collapse: separate; border-spacing: 0; width: 100%; font-s
   .filtros .entrada { width: 100%; }
   .filtros .campo { flex: 1 1 140px; }
   .form-grade { grid-template-columns: minmax(0, 1fr); }
+  .bip-cab, .bip-cab.dois { grid-template-columns: minmax(0, 1fr); }
 }

@@ -129,6 +129,97 @@ function paraCampoDataHora(v) {
 }
 const doCampoDataHora = (v) => (v ? (v.length === 16 ? v + ":00" : v) + "-03:00" : null);
 
+// ---------- Bipagem: leitor, trava de digitação e liberação pelo líder ----------
+// Mesmas regras do app atual (ehTeclaEnter, bloquearDigitacao, limparNomeConferente).
+const ehTeclaEnter = (e) => e.key === "Enter" || e.keyCode === 13 || e.which === 13;
+
+// Só letras (com acento) e espaço, em maiúsculo. Ex.: "romario'" -> "ROMARIO"
+function limparNomeConferente(valor) {
+  return String(valor || "").toUpperCase().replace(/[^A-ZÀ-ÖØ-Ý ]/g, "").replace(/ {2,}/g, " ");
+}
+
+// Token desta aba do navegador (identifica quem está com a carga travada)
+function tokenSessao() {
+  let t = sessionStorage.getItem("appgm_token");
+  if (!t) { t = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem("appgm_token", t); }
+  return t;
+}
+
+let digitacaoLiberadaAte = 0;
+const MINUTOS_DIGITACAO_LIBERADA = 5;
+const digitacaoLiberada = () => Date.now() < digitacaoLiberadaAte;
+
+// Campo que aceita SÓ o leitor: se passar 60ms sem tecla nova, foi uma pessoa digitando e o campo é apagado.
+// Colar também é bloqueado. O líder pode liberar por 5 minutos.
+function ligarTravaDigitacao(campo) {
+  let timer;
+  campo.setAttribute("autocomplete", "off"); campo.setAttribute("autocorrect", "off");
+  campo.setAttribute("autocapitalize", "off"); campo.setAttribute("spellcheck", "false");
+  campo.addEventListener("input", () => {
+    if (digitacaoLiberada()) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { campo.value = ""; }, 60);
+  });
+  campo.addEventListener("paste", (ev) => { if (!digitacaoLiberada()) ev.preventDefault(); });
+}
+
+function atualizarBotoesLider() {
+  document.querySelectorAll(".btn-lider").forEach((b) => {
+    const lib = digitacaoLiberada();
+    b.textContent = lib ? "🔓 DIGITAÇÃO LIBERADA (BLOQUEAR)" : "🔒 DIGITAR (LÍDER)";
+    b.classList.toggle("liberado", lib);
+  });
+}
+let timerTravaLider;
+function travarDigitacaoNovamente() { digitacaoLiberadaAte = 0; clearTimeout(timerTravaLider); atualizarBotoesLider(); }
+
+// Pede usuário e senha de um LÍDER/ADMIN e confere no Supabase, SEM trocar quem está logado
+function alternarDigitacaoLider(campoFoco) {
+  if (digitacaoLiberada()) { travarDigitacaoNovamente(); return; }
+  const modal = abrirModal("Liberar digitação (líder)", `
+    <form id="formLider" autocomplete="off">
+      <p class="ajuda" style="margin:0 0 12px">Um líder entra com o próprio usuário e senha. A digitação fica liberada por ${MINUTOS_DIGITACAO_LIBERADA} minutos em todas as telas de bipe.</p>
+      <div class="campo"><label for="liderUsuario">Usuário do líder</label><input class="entrada" id="liderUsuario" autocapitalize="off" spellcheck="false" required></div>
+      <div class="campo"><label for="liderSenha">Senha</label><input class="entrada" id="liderSenha" type="password" required></div>
+      <div class="msg-erro" id="liderErro"></div>
+      <div class="modal-botoes"><button class="botao claro" type="button" id="liderCancelar">Cancelar</button>
+        <button class="botao dourado" type="submit" id="liderOk">Liberar</button></div></form>`, 420);
+  modal.querySelector("#liderCancelar").addEventListener("click", fecharModal);
+  modal.querySelector("#formLider").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    $("liderOk").disabled = true; $("liderErro").textContent = "";
+    // cliente separado, sem guardar sessão: não desloga quem está usando a tela
+    const cli = supabase.createClient(CONFIG_APP.SUPABASE_URL, CONFIG_APP.SUPABASE_CHAVE_PUBLICA,
+      { auth: { persistSession: false, autoRefreshToken: false, storageKey: "appgm_verif_lider" } });
+    try {
+      const { data, error } = await cli.auth.signInWithPassword({ email: emailDoUsuario($("liderUsuario").value), password: $("liderSenha").value });
+      if (error) throw new Error("Usuário ou senha incorretos.");
+      const { data: p } = await cli.from("perfis").select("papel, ativo").eq("user_id", data.user.id).maybeSingle();
+      await cli.auth.signOut({ scope: "local" });
+      if (!p || !p.ativo || !["LIDER", "ADMIN"].includes(p.papel)) throw new Error("Este usuário não é líder.");
+      digitacaoLiberadaAte = Date.now() + MINUTOS_DIGITACAO_LIBERADA * 60000;
+      clearTimeout(timerTravaLider);
+      timerTravaLider = setTimeout(travarDigitacaoNovamente, MINUTOS_DIGITACAO_LIBERADA * 60000);
+      atualizarBotoesLider();
+      fecharModal();
+      toast(`Digitação liberada por ${MINUTOS_DIGITACAO_LIBERADA} minutos.`);
+      const c = campoFoco && $(campoFoco); if (c) c.focus();
+    } catch (e) { $("liderErro").textContent = e.message; $("liderOk").disabled = false; }
+  });
+}
+
+// Bipe grave de erro (mesmo som do app atual)
+function emitirBeepErro() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = "sawtooth"; osc.frequency.value = 150;
+    g.gain.setValueAtTime(0.3, ctx.currentTime);
+    osc.start(); osc.stop(ctx.currentTime + 0.6);
+  } catch (e) {}
+}
+
 // ---------- Exportação ----------
 // CSV com ";" e BOM: o Excel em português abre direto com acentos corretos
 function baixarCSV(nomeArquivo, colunas, linhas) {
