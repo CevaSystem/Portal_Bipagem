@@ -9,11 +9,12 @@ Portal Bipagem\
   img\            → logos da página inicial (CEVA, GM, HPE)
   gm\             → App GM (antes ficava na raiz do repositório)
   hpe\            → App HPE (Supabase "Apps CEVA", schema hpe)
+  xd\             → XD Diadema (Supabase próprio "XD Diadema", outra conta)
 ```
 
 > `img\HPE.png` (o primeiro logo enviado, que não era o certo) não é usado. Pode apagar da pasta; ele não precisa ir para o GitHub.
 
-Este arquivo `PUBLICAR.md` **não** vai para o GitHub. Os planos, o SQL e os scripts de importação ficam nas pastas `App GM Supabase` e `HPE Supabase`.
+Este arquivo `PUBLICAR.md` **não** vai para o GitHub. Os planos, o SQL e os scripts de importação ficam nas pastas `App GM Supabase`, `HPE Supabase` e `XD Supabase`.
 
 ## 1. Mudança de estrutura (uma vez só, 16/12/2026)
 Antes, o GM ficava na raiz do repositório. Agora a raiz é a página inicial e o GM foi para `gm/`.
@@ -43,5 +44,12 @@ Suba para o GitHub, nos mesmos caminhos:
 
 Endereço direto: `https://cevasystem.github.io/Bipagem_GM/hpe/`.
 
-## 5. Usuários
+## 5. Publicar o XD Diadema (16/12/2026)
+Suba para o GitHub, nos mesmos caminhos:
+- a pasta `xd\` inteira (`index.html`, `css\estilo.css`, `img\logo-ceva.png` e os 9 arquivos de `js\`);
+- `index.html` da raiz (cartão novo do XD, com o caminhão 🚚).
+
+Endereço direto: `https://cevasystem.github.io/Bipagem_GM/xd/`. O Site URL do Supabase do XD já está configurado com esse endereço.
+
+## 6. Usuários
 Cada sistema tem o seu login. Os usuários são criados dentro de cada sistema: **Administração → + Novo usuário**.
