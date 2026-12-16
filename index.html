@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistemas de Bipagem · CEVA Sorocaba</title>
+  <!-- PÁGINA INICIAL: um cartão para cada sistema. Para incluir um sistema novo,
+       copie um <a class="sistema"> da lista e troque o link, o ícone e os textos. -->
+  <style>
+    :root { --azul: #002c5f; --azul-2: #0a3d7a; --dourado: #f39c12; --texto: #1b2433; --texto-2: #5b6576; --borda: #e2e7ef; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--texto);
+      background: radial-gradient(1200px 600px at 10% -10%, #0d4a8f 0%, transparent 60%), linear-gradient(160deg, #002c5f 0%, #001a3a 100%);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    header { display: flex; align-items: center; gap: 18px; padding: 28px 6vw 10px; color: #fff; flex-wrap: wrap; }
+    header img { height: 54px; background: #fff; border-radius: 12px; padding: 6px 12px; }
+    header h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: .3px; }
+    header p { margin: 4px 0 0; color: #a9bddb; }
+    main { flex: 1; padding: 26px 6vw 40px; }
+    .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; max-width: 1200px; }
+    .sistema {
+      display: flex; flex-direction: column; gap: 10px; background: #fff; border-radius: 18px; padding: 22px;
+      text-decoration: none; color: var(--texto); border-top: 6px solid var(--dourado);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .25); transition: transform .15s, box-shadow .15s; min-height: 170px;
+    }
+    .sistema:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(0, 0, 0, .35); }
+    .sistema:focus-visible { outline: 3px solid var(--dourado); outline-offset: 3px; }
+    .sistema .ic { width: 52px; height: 52px; border-radius: 14px; background: var(--azul); color: var(--dourado);
+      display: grid; place-items: center; font-weight: 900; font-size: 18px; }
+    .sistema h2 { margin: 4px 0 0; font-size: 20px; color: var(--azul); }
+    .sistema p { margin: 0; color: var(--texto-2); font-size: 14px; line-height: 1.45; }
+    .sistema .ir { margin-top: auto; font-weight: 700; color: var(--azul-2); font-size: 14px; }
+    .sistema.breve { opacity: .6; pointer-events: none; border-top-color: #9aa5b4; }
+    .sistema.breve .ir { color: var(--texto-2); }
+    footer { color: #7f97bb; font-size: 12px; padding: 0 6vw 22px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="img/logo-ceva.png" alt="CEVA Logistics">
+    <div><h1>Sistemas de Bipagem</h1><p>CEVA Logistics · Sorocaba – escolha o sistema</p></div>
+  </header>
+  <main>
+    <div class="grade">
+      <a class="sistema" href="gm/">
+        <div class="ic">GM</div>
+        <h2>App GM</h2>
+        <p>Saída GM, Rota Preta, Expresso G3, inventário, conferência CT-e e controle de carregamento.</p>
+        <span class="ir">Abrir →</span>
+      </a>
+      <a class="sistema breve" aria-disabled="true">
+        <div class="ic">HPE</div>
+        <h2>App HPE</h2>
+        <p>Bipagem por ID Batch, etiquetas CEVA, conferência do carregamento e Excel MC/EDI.</p>
+        <span class="ir">Em breve</span>
+      </a>
+    </div>
+  </main>
+  <footer>Cada sistema tem o seu próprio login.</footer>
+</body>
+</html>
