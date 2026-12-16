@@ -1,0 +1,411 @@
+// =====================================================================
+// BANCO DE DADOS (líderes; edição só ADMIN) e HISTÓRICO (todos, só leitura)
+// Mesmo código do App GM; só a lista de tabelas é a do HPE.
+// =====================================================================
+const TABELAS_BANCO = (() => {
+  const dh = (campo, titulo) => ({ campo, titulo, tipo: "dh" });
+  const tx = (campo, titulo) => ({ campo, titulo });
+  const nm = (campo, titulo) => ({ campo, titulo, tipo: "num" });
+  const st = (campo, titulo) => ({ campo, titulo, tipo: "status" });
+  const STATUS = ["EM ANDAMENTO", "CONFERIDA", "CANCELADA"];
+  const carr = { titulo: "Carregamento", texto: (l) => l.carregamento || "[RASCUNHO] " + l.carga_id };
+
+  return [
+    { id: "dados", rotulo: "Dados (volumes)", tabela: "volumes", ordem: "id", desc: true,
+      dica: "Mesmo conteúdo da aba Dados da planilha. Abre com os últimos 7 dias; apague o campo De para ver tudo.",
+      colunas: [dh("criado_em", "Data/hora"), tx("codigo", "Código volume"), tx("batch", "ID Batch"), tx("nf", "NF"), nm("volume", "Volume"),
+        nm("total", "Total NF"), tx("embalagem", "Embalagem"), { campo: "cubagem", titulo: "Cubagem", tipo: "num" }, tx("uf", "UF"),
+        tx("transportadora", "Transportadora"), tx("conferente", "Conferente"), carr, tx("carga_id", "Carga"), tx("rota", "Cód. rota"),
+        tx("cliente", "Cliente"), tx("tipo", "Tipo carregamento")],
+      filtros: [{ tipo: "data", campo: "criado_em", padraoDias: 7 }, { rot: "Código", campo: "codigo", tipo: "equp" }, { rot: "ID Batch", campo: "batch", tipo: "equp" },
+        { rot: "NF", campo: "nf", tipo: "equp" }, { rot: "Carregamento", campo: "carregamento", tipo: "equp" }, { rot: "Carga", campo: "carga_id", tipo: "equp" },
+        { rot: "Conferente", campo: "conferente", tipo: "ilike" }],
+      edicao: { tabela: "volumes", chave: "id", nome: "volume", apagar: true,
+        aviso: "Cuidado: o mesmo Batch + NF + volume não pode repetir. Para tirar um volume de uma carga em andamento, prefira o Excluir da tela de bipagem.",
+        campos: [{ campo: "codigo", rot: "Código volume", tipo: "texto", obrig: true, maiusculo: true },
+          { campo: "batch", rot: "ID Batch", tipo: "texto", obrig: true, maiusculo: true }, { campo: "nf", rot: "NF", tipo: "texto", obrig: true },
+          { campo: "volume", rot: "Volume", tipo: "numero", obrig: true }, { campo: "total", rot: "Total NF", tipo: "numero", obrig: true },
+          { campo: "embalagem", rot: "Embalagem", tipo: "texto", maiusculo: true }, { campo: "cubagem", rot: "Cubagem (m³)", tipo: "numero" },
+          { campo: "uf", rot: "UF", tipo: "texto", maiusculo: true }, { campo: "conferente", rot: "Conferente", tipo: "texto", maiusculo: true },
+          { campo: "criado_em", rot: "Data/hora", tipo: "datahora", obrig: true }] } },
+
+    { id: "cargas", rotulo: "Cargas", tabela: "cargas", ordem: "id", desc: true,
+      colunas: [tx("id", "ID carga"), dh("aberta_em", "Abertura"), tx("transportadora", "Transportadora"), tx("aberta_por", "Aberta por"),
+        st("status", "Status"), tx("id_carregamento", "ID carregamento"), dh("conferida_em", "Conferência"), tx("tipo", "Tipo carregamento")],
+      filtros: [{ tipo: "data", campo: "aberta_em" }, { rot: "Carga", campo: "id", tipo: "equp" }, { rot: "Carregamento", campo: "id_carregamento", tipo: "equp" },
+        { rot: "Status", campo: "status", tipo: "lista", opcoes: STATUS }],
+      edicao: { tabela: "cargas", chave: "id", nome: "carga",
+        aviso: "Para reabrir uma carga conferida use o 🔓 Reabrir da tela de status (os volumes voltam junto).",
+        campos: [{ campo: "transportadora", rot: "Transportadora", tipo: "texto", obrig: true, maiusculo: true },
+          { campo: "aberta_por", rot: "Aberta por", tipo: "texto", maiusculo: true }, { campo: "tipo", rot: "Tipo carregamento", tipo: "texto", maiusculo: true },
+          { campo: "aberta_em", rot: "Abertura", tipo: "datahora", obrig: true }] } },
+
+    { id: "logs", rotulo: "Logs (rastreio)", tabela: "logs", ordem: "id", desc: true,
+      dica: "Mesmo conteúdo da aba Base_Logs: aberturas, entradas, exclusões, bloqueios de UF, conferências, reaberturas e atualizações de base.",
+      colunas: [dh("feito_em", "Data/hora"), tx("acao", "Ação"), tx("tipo", "Tipo lido"), tx("codigo", "Código"), tx("origem", "Origem"),
+        tx("destino", "Destino"), tx("obs", "Observação"), tx("usuario", "Usuário")],
+      filtros: [{ tipo: "data", campo: "feito_em", padraoDias: 7 }, { rot: "Código", campo: "codigo", tipo: "ilike" },
+        { rot: "Ação", campo: "acao", tipo: "lista", opcoes: ["ENTRADA", "EXCLUSÃO", "BLOQUEIO", "ABERTURA", "FECHAMENTO", "REABERTURA", "CANCELAMENTO", "ATUALIZAÇÃO"] },
+        { rot: "Origem", campo: "origem", tipo: "ilike" }] },
+
+    { id: "etiquetas", rotulo: "Etiquetas avulsas", tabela: "etiquetas_log", ordem: "id", desc: true,
+      colunas: [dh("feito_em", "Data/hora"), tx("batch", "ID Batch"), tx("nfs", "NFs"), nm("volumes", "Volumes gerados"), tx("cliente", "Cliente"), tx("uf", "UF"), tx("usuario", "Usuário")],
+      filtros: [{ tipo: "data", campo: "feito_em" }, { rot: "ID Batch", campo: "batch", tipo: "equp" }] },
+
+    { id: "base_hpe", rotulo: "Base HPE (Protocolo)", tabela: "base_hpe", select: "batch,cliente,nfs,cubagem,criacao,atualizado_em", ordem: "atualizado_em", desc: true,
+      colunas: [tx("batch", "ID Batch"), tx("cliente", "Cliente"), { titulo: "NFs", texto: (l) => (l.nfs || []).join(", ") }, { campo: "cubagem", titulo: "Cubagem APP", tipo: "num" },
+        dh("criacao", "Criação"), dh("atualizado_em", "Atualizado em")],
+      filtros: [{ rot: "ID Batch", campo: "batch", tipo: "equp" }, { rot: "Cliente", campo: "cliente", tipo: "ilike" }],
+      edicao: { tabela: "base_hpe", chave: "batch", nome: "batch", apagar: true,
+        aviso: "O jeito normal de mudar esta base é o upload do Protocolo (Atualizar bases).",
+        campos: [{ campo: "cliente", rot: "Cliente", tipo: "texto" }, { campo: "cubagem", rot: "Cubagem APP (m³)", tipo: "numero", obrig: true }] } },
+
+    { id: "base_bi", rotulo: "Base BI", tabela: "base_bi", select: "nf,uf,destinatario,endereco1,endereco2,qtd_vol,chave,atualizado_em", ordem: "atualizado_em", desc: true,
+      colunas: [tx("nf", "NF"), tx("uf", "UF"), tx("destinatario", "Destinatário"), tx("endereco1", "Endereço"), tx("endereco2", "Bairro / cidade"),
+        nm("qtd_vol", "Volumes"), tx("chave", "Chave de acesso"), dh("atualizado_em", "Atualizado em")],
+      filtros: [{ rot: "NF", campo: "nf", tipo: "equp" }, { rot: "Destinatário", campo: "destinatario", tipo: "ilike" }, { rot: "UF", campo: "uf", tipo: "equp" }],
+      edicao: { tabela: "base_bi", chave: "nf", nome: "NF", apagar: true,
+        aviso: "O jeito normal de mudar esta base é o upload do TXT da BI (Atualizar bases).",
+        campos: [{ campo: "uf", rot: "UF", tipo: "texto", obrig: true, maiusculo: true }, { campo: "qtd_vol", rot: "Volumes", tipo: "numero", obrig: true },
+          { campo: "destinatario", rot: "Destinatário", tipo: "texto" }, { campo: "endereco1", rot: "Endereço", tipo: "texto" },
+          { campo: "endereco2", rot: "Bairro / cidade", tipo: "texto" }, { campo: "chave", rot: "Chave de acesso (44 dígitos)", tipo: "texto" }] } },
+
+    { id: "transportadoras", rotulo: "Transportadoras (Setup)", tabela: "transportadoras", ordem: "ordem", soLider: true,
+      dica: "Região: UFs separadas por vírgula (ex.: GO, DF, TO) ou RESTANTE. Quem tem a UF escrita ganha dela; o resto vai para a do RESTANTE.",
+      colunas: [tx("nome", "Transportadora"), tx("regiao", "Região"), tx("rota", "Código rota"), nm("ordem", "Ordem")],
+      edicao: { tabela: "transportadoras", chave: "nome", nome: "transportadora", apagar: true, incluir: true,
+        campos: [{ campo: "nome", rot: "Transportadora", tipo: "texto", obrig: true, maiusculo: true }, { campo: "regiao", rot: "Região", tipo: "texto", obrig: true, maiusculo: true },
+          { campo: "rota", rot: "Código rota", tipo: "texto", obrig: true, maiusculo: true }, { campo: "ordem", rot: "Ordem", tipo: "numero" }] } },
+    { id: "tipos", rotulo: "Tipos de carregamento", tabela: "tipos_carregamento", ordem: "ordem", soLider: true,
+      dica: "AÉREO usa fator 167 no EDI; os outros, 300.",
+      colunas: [tx("nome", "Tipo"), nm("ordem", "Ordem")],
+      edicao: { tabela: "tipos_carregamento", chave: "nome", nome: "tipo", apagar: true, incluir: true,
+        campos: [{ campo: "nome", rot: "Tipo", tipo: "texto", obrig: true, maiusculo: true }, { campo: "ordem", rot: "Ordem", tipo: "numero" }] } },
+    { id: "config", rotulo: "Configurações", tabela: "configuracoes", ordem: "chave", soLider: true,
+      dica: "bipar_embalagem = true faz a bipagem pedir a embalagem (C00015) antes de cada caixa; false = cubagem do cliente.",
+      colunas: [tx("chave", "Chave"), tx("valor", "Valor")],
+      edicao: { tabela: "configuracoes", chave: "chave", nome: "configuração", apagar: false, incluir: false,
+        campos: [{ campo: "valor", rot: "Valor", tipo: "texto", obrig: true }] } },
+    { id: "importacoes", rotulo: "Importações", tabela: "importacoes", ordem: "id", desc: true, soLider: true,
+      colunas: [dh("feito_em", "Data/hora"), tx("tipo", "Tipo"), tx("arquivo", "Arquivo"), nm("linhas", "Linhas"), tx("obs", "Detalhes"), tx("usuario", "Feita por")] },
+    { id: "auditoria", rotulo: "Auditoria (alterações)", tabela: "auditoria", ordem: "id", desc: true, soLider: true,
+      dica: "Toda alteração ou exclusão feita pelo Banco de Dados fica registrada aqui, com o antes e o depois. As ações da bipagem ficam nos Logs.",
+      colunas: [dh("feito_em", "Data/hora"), tx("feito_por", "Feito por"), tx("tabela", "Tabela"), tx("operacao", "Operação"),
+        { titulo: "Antes", texto: (l) => (l.antes ? JSON.stringify(l.antes) : "") }, { titulo: "Depois", texto: (l) => (l.depois ? JSON.stringify(l.depois) : "") }],
+      filtros: [{ tipo: "data", campo: "feito_em" }, { rot: "Tabela", campo: "tabela", tipo: "ilike" }, { rot: "Feito por", campo: "feito_por", tipo: "ilike" }] }
+  ];
+})();
+function criarPaginaTabelas(opcoes) {
+  const POR_PAGINA = 100;
+  const LOTE_EXPORT = 1000;          // máximo que o Supabase devolve por consulta
+  const LIMITE_XLSX = 150000;        // acima disso, só CSV (o Excel no navegador fica pesado)
+  const cacheRef = {};               // listas de operadores/ondas/galpões para os campos de escolha
+
+  let tabelas = [];
+  let atual = null;
+  let pagina = 0;
+  let total = null;
+  let pedido = 0;
+  let linhasTela = [];               // linhas da página atual (o botão ✎ passa só o índice)
+
+  const podeEditar = () => opcoes.editavel && ehAdmin() && !!atual.edicao;
+
+  function abrir(el) {
+    tabelas = TABELAS_BANCO.filter((t) => (!opcoes.ids || opcoes.ids.includes(t.id)) && (!t.soLider || opcoes.soLider));
+    if (!atual || !tabelas.includes(atual)) atual = tabelas[0];
+    el.innerHTML = `
+      <div class="topo"><div><h1>${esc(opcoes.titulo)}</h1><p>${esc(opcoes.sub)}</p></div></div>
+      <div class="lista-tabelas" id="listaTabelas">
+        ${tabelas.map((t) => `<button class="ficha" data-tab="${t.id}">${esc(t.rotulo)}</button>`).join("")}
+      </div>
+      <div class="cartao">
+        <div id="dicaTabela"></div>
+        <form class="filtros" id="formFiltros"></form>
+        <div class="barra-tabela" style="margin:0 0 10px">
+          <span id="infoTabelaTopo"></span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="botao dourado pequeno oculto" id="botaoNovo" type="button">+ Novo</button>
+            <button class="botao pequeno" id="expXlsx" type="button">⬇ Excel</button>
+            <button class="botao pequeno" id="expCsv" type="button">⬇ CSV</button>
+          </span>
+        </div>
+        <div class="tabela-caixa" id="caixaTabela"></div>
+        <div class="barra-tabela">
+          <span id="infoTabela"></span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="botao claro pequeno" id="pagAnt" type="button">‹ Anterior</button>
+            <button class="botao claro pequeno" id="pagProx" type="button">Próxima ›</button>
+          </span>
+        </div>
+      </div>`;
+    $("listaTabelas").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-tab]");
+      if (!b) return;
+      atual = tabelas.find((t) => t.id === b.dataset.tab);
+      montarFiltros(); pagina = 0; carregar();
+    });
+    $("formFiltros").addEventListener("submit", (ev) => { ev.preventDefault(); pagina = 0; carregar(); });
+    $("pagAnt").addEventListener("click", () => { if (pagina > 0) { pagina--; carregar(); } });
+    $("pagProx").addEventListener("click", () => { if (total === null || (pagina + 1) * POR_PAGINA < total) { pagina++; carregar(); } });
+    $("expXlsx").addEventListener("click", () => exportar("xlsx"));
+    $("expCsv").addEventListener("click", () => exportar("csv"));
+    $("botaoNovo").addEventListener("click", () => abrirEdicao(null));
+    $("caixaTabela").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-editar]");
+      if (b) abrirEdicao(linhasTela[Number(b.dataset.editar)]);
+    });
+    montarFiltros();
+    carregar();
+  }
+
+  function montarFiltros() {
+    document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("ativa", b.dataset.tab === atual.id));
+    $("dicaTabela").innerHTML = atual.dica ? `<div class="aviso info" style="margin-bottom:14px">${esc(atual.dica)}</div>` : "";
+    $("botaoNovo").classList.toggle("oculto", !(podeEditar() && atual.edicao.incluir));
+    const f = atual.filtros || [];
+    $("formFiltros").innerHTML = f.map((x, i) => {
+      if (x.tipo === "data") return `
+        <div class="campo"><label>De</label><input type="date" class="entrada" data-f="${i}" data-lado="de" value="${x.padraoDias ? hojeISO(1 - x.padraoDias) : ""}"></div>
+        <div class="campo"><label>Até</label><input type="date" class="entrada" data-f="${i}" data-lado="ate"></div>`;
+      if (x.tipo === "lista") return `<div class="campo"><label>${esc(x.rot)}</label><select class="entrada" data-f="${i}">
+        <option value="">Todos</option>${x.opcoes.map((o) => `<option>${esc(o)}</option>`).join("")}</select></div>`;
+      return `<div class="campo"><label>${esc(x.rot)}</label><input class="entrada" data-f="${i}" autocomplete="off" spellcheck="false"></div>`;
+    }).join("") + `<button class="botao" type="submit" style="height:38px">Filtrar</button>
+      ${f.length ? `<button class="botao claro" type="button" id="limparFiltros" style="height:38px">Limpar</button>` : ""}`;
+    const limpar = $("limparFiltros");
+    if (limpar) limpar.addEventListener("click", () => { $("formFiltros").reset(); pagina = 0; carregar(); });
+  }
+
+  // Monta a consulta com os filtros preenchidos
+  function consulta(contar) {
+    let q = sb.from(atual.tabela).select(atual.select || "*", contar ? { count: contar } : undefined);
+    document.querySelectorAll("#formFiltros [data-f]").forEach((el) => {
+      const v = el.value.trim();
+      if (!v) return;
+      const f = atual.filtros[Number(el.dataset.f)];
+      if (f.tipo === "data") q = el.dataset.lado === "de" ? q.gte(f.campo, inicioDiaISO(v)) : q.lte(f.campo, fimDiaISO(v));
+      else if (f.tipo === "eqnorm") q = q.eq(f.campo, normalizarCodigo(v));
+      else if (f.tipo === "equp" || f.tipo === "lista") q = q.eq(f.campo, v.toUpperCase());
+      else if (f.tipo === "ilike") q = q.ilike(f.campo, `%${v.replace(/[%_,()]/g, "")}%`);
+    });
+    return q.order(atual.ordem, { ascending: !atual.desc });
+  }
+  const temFiltro = () => [...document.querySelectorAll("#formFiltros [data-f]")].some((el) => el.value.trim());
+
+  function valorCelula(c, l, paraArquivo) {
+    const v = c.texto ? c.texto(l) : l[c.campo];
+    if (v === null || v === undefined || v === "") return "";
+    if (c.tipo === "dh") return fmtDataHora(v);
+    if (paraArquivo) return v;
+    if (c.tipo === "num") return `<span class="num">${esc(v)}</span>`;
+    if (c.tipo === "status") return seloStatus(v);
+    if (c.tipo === "cor") return /^#[0-9a-f]{3,8}$/i.test(v) ? `<span class="bolinha" style="background:${v}"></span> ${esc(v)}` : esc(v);
+    const s = String(v);
+    return s.length > 120 ? `<span title="${esc(s)}">${esc(s.slice(0, 120))}…</span>` : esc(s);
+  }
+
+  async function carregar() {
+    const meu = ++pedido;
+    const tab = atual;
+    $("caixaTabela").innerHTML = `<div class="carregando">Carregando...</div>`;
+    $("infoTabela").textContent = ""; $("infoTabelaTopo").textContent = "";
+    const filtrado = temFiltro();
+    // Sem filtro, a contagem exata da tabela grande é lenta: usa a estimativa do banco
+    const estimar = false;
+    const { data, error, count } = await consulta(estimar ? "estimated" : "exact").range(pagina * POR_PAGINA, pagina * POR_PAGINA + POR_PAGINA - 1);
+    if (meu !== pedido || paginaAtual !== opcoes.id) return;
+    if (error) { $("caixaTabela").innerHTML = `<div class="aviso" style="margin:12px">${esc(mensagemErro(error))}</div>`; return; }
+    total = count;
+    linhasTela = data;
+    const editar = podeEditar();
+    $("caixaTabela").innerHTML = `<table class="tabela"><thead><tr>${editar ? "<th></th>" : ""}${tab.colunas.map((c) => `<th>${esc(c.titulo)}</th>`).join("")}</tr></thead><tbody>
+      ${data.length ? data.map((l, i) => `<tr>${editar ? `<td><button class="botao-editar" data-editar="${i}" title="Editar">✎</button></td>` : ""}${tab.colunas.map((c) => `<td>${valorCelula(c, l)}</td>`).join("")}</tr>`).join("")
+        : `<tr><td class="vazio" colspan="${tab.colunas.length + (editar ? 1 : 0)}">Nenhum registro com esses filtros</td></tr>`}</tbody></table>`;
+    const de = data.length ? pagina * POR_PAGINA + 1 : 0;
+    const ate = pagina * POR_PAGINA + data.length;
+    $("infoTabela").textContent = `${fmtNum(de)}–${fmtNum(ate)} de ${estimar ? "cerca de " : ""}${fmtNum(count)} registros`;
+    $("infoTabelaTopo").textContent = $("infoTabela").textContent;
+    $("pagAnt").disabled = pagina === 0;
+    $("pagProx").disabled = count !== null && ate >= count;
+  }
+
+  async function exportar(formato) {
+    const tab = atual;
+    const botoes = [$("expXlsx"), $("expCsv")];
+    botoes.forEach((b) => (b.disabled = true));
+    try {
+      const { count, error } = await consulta("exact").range(0, 0);
+      if (error) throw error;
+      if (!count) { toast("Nada para exportar com esses filtros."); return; }
+      if (formato === "xlsx" && count > LIMITE_XLSX) {
+        if (!confirm(`São ${fmtNum(count)} linhas: grande demais para Excel no navegador.\nExportar em CSV (abre no Excel do mesmo jeito)?`)) return;
+        formato = "csv";
+      } else if (count > 20000 && !confirm(`Exportar ${fmtNum(count)} linhas? Pode levar alguns minutos.`)) return;
+
+      // Busca em lotes de 1000, mostrando o andamento
+      const linhas = [];
+      for (let ini = 0; ini < count; ini += LOTE_EXPORT) {
+        $("infoTabelaTopo").textContent = `Exportando... ${fmtNum(Math.min(ini + LOTE_EXPORT, count))} de ${fmtNum(count)}`;
+        const { data, error: e2 } = await consulta(null).range(ini, ini + LOTE_EXPORT - 1);
+        if (e2) throw e2;
+        linhas.push(...data);
+        if (data.length < LOTE_EXPORT) break;
+      }
+      const colunas = tab.colunas.map((c) => ({ titulo: c.titulo, texto: (l) => valorCelula(c, l, true) }));
+      const nome = `${tab.rotulo.replace(/[^\wÀ-ú]+/g, "_")}_${hojeISO()}`;
+      if (formato === "xlsx") await baixarXLSX(nome + ".xlsx", tab.rotulo, colunas, linhas);
+      else baixarCSV(nome + ".csv", colunas, linhas);
+      toast(`Exportadas ${fmtNum(linhas.length)} linhas.`);
+    } catch (e) {
+      toast(mensagemErro(e), true);
+    } finally {
+      botoes.forEach((b) => (b.disabled = false));
+      if (paginaAtual === opcoes.id && atual === tab) carregar();
+    }
+  }
+
+  // ---------------- EDIÇÃO (só ADMIN) ----------------
+  async function listaRef(ref) {
+    if (!cacheRef[ref.tabela]) {
+      const { data, error } = await sb.from(ref.tabela).select(`${ref.valor},${ref.rotulo}`).order(ref.rotulo).limit(1000);
+      if (error) throw error;
+      cacheRef[ref.tabela] = data;
+    }
+    return cacheRef[ref.tabela];
+  }
+
+  async function abrirEdicao(linhaTela) {
+    const ed = atual.edicao;
+    const novo = !linhaTela;
+    let reg = {};
+    try {
+      if (!novo) {
+        const chave = linhaTela[ed.chaveLinha || ed.chave];
+        const { data, error } = await sb.from(ed.tabela).select("*").eq(ed.chave, chave).single();
+        if (error) throw error;
+        reg = data;
+      }
+      // Texto que aparece nos campos de busca (ex.: código do mapa / da carga)
+      const mostrar = {};
+      for (const c of ed.campos) {
+        if (c.tipo === "ref") c._lista = await listaRef(c.ref);
+        if (c.tipo === "busca" && reg[c.campo] != null) {
+          const { data } = await sb.from(c.busca.tabela).select(c.busca.mostrar).eq("id", reg[c.campo]).maybeSingle();
+          mostrar[c.campo] = data ? data[c.busca.mostrar] : "";
+        }
+      }
+      montarFormulario(ed, reg, novo, mostrar);
+    } catch (e) { toast(mensagemErro(e), true); }
+  }
+
+  function campoHTML(c, v, mostrar) {
+    const id = `ed_${c.campo}`;
+    const rot = `<label for="${id}">${esc(c.rot)}${c.obrig ? " *" : ""}</label>`;
+    const inteiro = ["textarea", "json"].includes(c.tipo) ? " inteiro" : "";
+    let inp;
+    if (c.tipo === "lista") inp = `<select class="entrada" id="${id}">${c.obrig ? "" : '<option value=""></option>'}${c.opcoes.map((o) => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+    else if (c.tipo === "ref") inp = `<select class="entrada" id="${id}"><option value=""></option>${c._lista.map((o) => `<option value="${esc(o[c.ref.valor])}" ${String(o[c.ref.valor]) === String(v) ? "selected" : ""}>${esc(o[c.ref.rotulo])}</option>`).join("")}</select>`;
+    else if (c.tipo === "bool") inp = `<select class="entrada" id="${id}"><option value="true" ${v === true || (v == null && c.padrao) ? "selected" : ""}>SIM</option><option value="false" ${v === false || (v == null && !c.padrao) ? "selected" : ""}>NÃO</option></select>`;
+    else if (c.tipo === "datahora") inp = `<input class="entrada" id="${id}" type="datetime-local" step="1" value="${esc(paraCampoDataHora(v))}">`;
+    else if (c.tipo === "hora") inp = `<input class="entrada" id="${id}" type="time" step="1" value="${esc(v || "")}">`;
+    else if (c.tipo === "numero") inp = `<input class="entrada" id="${id}" type="number" value="${esc(v ?? "")}">`;
+    else if (c.tipo === "cor") inp = `<input class="entrada" id="${id}" type="color" value="${esc(v || "#002c5f")}" style="padding:4px">`;
+    else if (c.tipo === "textarea") inp = `<textarea class="entrada" id="${id}">${esc(v ?? "")}</textarea>`;
+    else if (c.tipo === "json") inp = `<textarea class="entrada" id="${id}" spellcheck="false">${esc(v != null ? JSON.stringify(v, null, 2) : "")}</textarea>`;
+    else if (c.tipo === "busca") inp = `<input class="entrada" id="${id}" value="${esc(mostrar[c.campo] ?? "")}" autocomplete="off" spellcheck="false">`;
+    else inp = `<input class="entrada" id="${id}" value="${esc(v ?? "")}" autocomplete="off" spellcheck="false">`;
+    return `<div class="campo${inteiro}">${rot}${inp}</div>`;
+  }
+
+  function montarFormulario(ed, reg, novo, mostrar) {
+    const modal = abrirModal(`${novo ? "Novo" : "Editar"} ${ed.nome}`, `
+      ${ed.aviso ? `<p class="ajuda" style="margin:0 0 12px">${esc(ed.aviso)}</p>` : ""}
+      <form id="formEdicao"><div class="form-grade">${ed.campos.map((c) => campoHTML(c, reg[c.campo], mostrar)).join("")}</div>
+        <div class="msg-erro" id="erroEdicao"></div>
+        <div class="modal-botoes">
+          ${!novo && ed.apagar ? `<button class="botao perigo esquerda" type="button" id="botaoApagar">Apagar</button>` : ""}
+          <button class="botao claro" type="button" id="botaoCancelar">Cancelar</button>
+          <button class="botao dourado" type="submit" id="botaoSalvar">Salvar</button>
+        </div></form>`, ed.largura);
+    modal.querySelector("#botaoCancelar").addEventListener("click", fecharModal);
+    modal.querySelector("#formEdicao").addEventListener("submit", (ev) => { ev.preventDefault(); salvar(ed, reg, novo); });
+    const ap = modal.querySelector("#botaoApagar");
+    if (ap) ap.addEventListener("click", () => apagar(ed, reg));
+  }
+
+  // Lê o formulário e converte cada campo para o tipo do banco
+  async function lerFormulario(ed) {
+    const dados = {};
+    for (const c of ed.campos) {
+      let v = $(`ed_${c.campo}`).value;
+      if (typeof v === "string" && !["json", "textarea"].includes(c.tipo)) v = v.trim();
+      if (c.maiusculo && v) v = v.toUpperCase();
+      if (v === "" || v === undefined) {
+        if (c.obrig) throw new Error(`Preencha: ${c.rot}`);
+        dados[c.campo] = null; continue;
+      }
+      if (c.tipo === "numero") { if (isNaN(Number(v))) throw new Error(`${c.rot}: número inválido`); v = Number(v); }
+      else if (c.tipo === "ref") v = isNaN(Number(v)) ? v : Number(v);
+      else if (c.tipo === "bool") v = v === "true";
+      else if (c.tipo === "datahora") v = doCampoDataHora(v);
+      else if (c.tipo === "json") { try { v = JSON.parse(v); } catch { throw new Error(`${c.rot}: JSON inválido`); } }
+      else if (c.tipo === "busca") {
+        const termo = c.busca.normalizar ? normalizarCodigo(v) : c.busca.maiusculo ? v.toUpperCase() : v;
+        const { data, error } = await sb.from(c.busca.tabela).select("id").eq(c.busca.campo, termo).limit(2);
+        if (error) throw error;
+        if (!data.length) throw new Error(`${c.rot} "${v}" não encontrado.`);
+        v = data[0].id;
+      }
+      dados[c.campo] = v;
+    }
+    return dados;
+  }
+
+  function erroBanco(e) {
+    const m = (e && e.message) || String(e);
+    if (/duplicate key|unique/i.test(m)) return "Já existe um registro com esse código (não pode repetir).";
+    if (/foreign key|violates.*constraint.*fkey/i.test(m)) return "Este registro está ligado a outros (ex.: carga com mapas). Ajuste os ligados antes.";
+    return mensagemErro(e);
+  }
+
+  async function salvar(ed, reg, novo) {
+    const botao = $("botaoSalvar");
+    $("erroEdicao").textContent = "";
+    botao.disabled = true;
+    try {
+      const dados = await lerFormulario(ed);
+      const q = novo ? sb.from(ed.tabela).insert(dados) : sb.from(ed.tabela).update(dados).eq(ed.chave, reg[ed.chave]);
+      const { data, error } = await q.select();
+      if (error) throw error;
+      if (!data || !data.length) throw new Error("O banco não aceitou a alteração (sem permissão?).");
+      fecharModal();
+      toast(novo ? "Registro incluído." : "Alteração salva.");
+      delete cacheRef[ed.tabela];
+      carregar();
+    } catch (e) {
+      $("erroEdicao").textContent = erroBanco(e);
+      botao.disabled = false;
+    }
+  }
+
+  async function apagar(ed, reg) {
+    const aviso = ed.avisoApagar ? "\n\n" + ed.avisoApagar : "";
+    if (!confirm(`Apagar este ${ed.nome}? Fica registrado na Auditoria, mas não volta sozinho.${aviso}`)) return;
+    const { data, error } = await sb.from(ed.tabela).delete().eq(ed.chave, reg[ed.chave]).select();
+    if (error) { $("erroEdicao").textContent = erroBanco(error); return; }
+    if (!data || !data.length) { $("erroEdicao").textContent = "O banco não aceitou apagar (sem permissão?)."; return; }
+    fecharModal();
+    toast("Registro apagado.");
+    delete cacheRef[ed.tabela];
+    carregar();
+  }
+
+  return { abrir, sair: fecharModal, soLider: opcoes.soLider };
+}
+
+PAGINAS.banco = criarPaginaTabelas({ id: "banco", titulo: "Banco de Dados", soLider: true, editavel: true,
+  sub: "Tudo o que está guardado. Filtre e exporte para Excel ou CSV." });
+
+PAGINAS.historico = criarPaginaTabelas({ id: "historico", titulo: "Histórico", soLider: false, editavel: false,
+  ids: ["dados", "cargas", "logs", "etiquetas", "base_hpe", "base_bi"],
+  sub: "Consulte e exporte o histórico da operação (somente leitura)." });

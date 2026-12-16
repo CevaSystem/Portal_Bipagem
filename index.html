@@ -30,6 +30,9 @@
     .sistema:focus-visible { outline: 3px solid var(--dourado); outline-offset: 3px; }
     .sistema .ic { width: 52px; height: 52px; border-radius: 14px; background: var(--azul); color: var(--dourado);
       display: grid; place-items: center; font-weight: 900; font-size: 18px; }
+    /* Logo do cliente no cartão (o quadrado .ic fica de reserva se a imagem não carregar) */
+    .sistema .logo { height: 64px; display: flex; align-items: center; }
+    .sistema .logo img { max-height: 64px; max-width: 200px; object-fit: contain; }
     .sistema h2 { margin: 4px 0 0; font-size: 20px; color: var(--azul); }
     .sistema p { margin: 0; color: var(--texto-2); font-size: 14px; line-height: 1.45; }
     .sistema .ir { margin-top: auto; font-weight: 700; color: var(--azul-2); font-size: 14px; }
@@ -46,16 +49,16 @@
   <main>
     <div class="grade">
       <a class="sistema" href="gm/">
-        <div class="ic">GM</div>
+        <div class="logo"><img src="img/logo-gm.png" alt="GM" onerror="this.parentNode.outerHTML='&lt;div class=&quot;ic&quot;&gt;GM&lt;/div&gt;'"></div>
         <h2>App GM</h2>
         <p>Saída GM, Rota Preta, Expresso G3, inventário, conferência CT-e e controle de carregamento.</p>
         <span class="ir">Abrir →</span>
       </a>
-      <a class="sistema breve" aria-disabled="true">
-        <div class="ic">HPE</div>
+      <a class="sistema" href="hpe/">
+        <div class="logo"><img src="img/logo-hpe.png" alt="HPE" onerror="this.parentNode.outerHTML='&lt;div class=&quot;ic&quot;&gt;HPE&lt;/div&gt;'"></div>
         <h2>App HPE</h2>
         <p>Bipagem por ID Batch, etiquetas CEVA, conferência do carregamento e Excel MC/EDI.</p>
-        <span class="ir">Em breve</span>
+        <span class="ir">Abrir →</span>
       </a>
     </div>
   </main>

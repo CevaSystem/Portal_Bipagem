@@ -6,10 +6,12 @@ A pasta `Portal Bipagem` é **o espelho do repositório** do GitHub (`Bipagem_GM
 Portal Bipagem\
   index.html      → página inicial (um cartão por sistema)
   .nojekyll
-  img\            → logo da página inicial
+  img\            → logos da página inicial (CEVA, GM, HPE)
   gm\             → App GM (antes ficava na raiz do repositório)
-  hpe\            → App HPE (quando ficar pronto)
+  hpe\            → App HPE (Supabase "Apps CEVA", schema hpe)
 ```
+
+> `img\HPE.png` (o primeiro logo enviado, que não era o certo) não é usado. Pode apagar da pasta; ele não precisa ir para o GitHub.
 
 Este arquivo `PUBLICAR.md` **não** vai para o GitHub. Os planos, o SQL e os scripts de importação ficam nas pastas `App GM Supabase` e `HPE Supabase`.
 
@@ -33,5 +35,13 @@ Suba de novo só os arquivos alterados, **no mesmo caminho** (por exemplo `gm/js
 1. Crie a pasta do sistema (ex.: `hpe/`) com o `index.html` dele.
 2. No `index.html` da raiz, copie um cartão `<a class="sistema">` e troque o link, o ícone e os textos (ou tire a classe `breve` do cartão que já existe).
 
-## 4. Usuários
+## 4. Publicar o HPE (16/12/2026)
+Suba para o GitHub, nos mesmos caminhos:
+- a pasta `hpe\` inteira (`index.html`, `css\`, `js\`, `img\`);
+- `index.html` da raiz (cartões com logo; o do HPE agora abre);
+- `img\logo-gm.png` e `img\logo-hpe.png`.
+
+Endereço direto: `https://cevasystem.github.io/Bipagem_GM/hpe/`.
+
+## 5. Usuários
 Cada sistema tem o seu login. Os usuários são criados dentro de cada sistema: **Administração → + Novo usuário**.
