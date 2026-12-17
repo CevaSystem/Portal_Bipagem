@@ -10,11 +10,12 @@ Portal Bipagem\
   gm\             → App GM (antes ficava na raiz do repositório)
   hpe\            → App HPE (Supabase "Apps CEVA", schema hpe)
   xd\             → XD Diadema (Supabase próprio "XD Diadema", outra conta)
+  caxias\         → Eaton – Caxias (Supabase "Apps CEVA", schema caxias)
 ```
 
 > `img\HPE.png` (o primeiro logo enviado, que não era o certo) não é usado. Pode apagar da pasta; ele não precisa ir para o GitHub.
 
-Este arquivo `PUBLICAR.md` **não** vai para o GitHub. Os planos, o SQL e os scripts de importação ficam nas pastas `App GM Supabase`, `HPE Supabase` e `XD Supabase`.
+Este arquivo `PUBLICAR.md` **não** vai para o GitHub. Os planos, o SQL e os scripts de importação ficam nas pastas `App GM Supabase`, `HPE Supabase`, `XD Supabase` e `Caxias Supabase`.
 
 ## 1. Mudança de estrutura (uma vez só, 16/12/2026)
 Antes, o GM ficava na raiz do repositório. Agora a raiz é a página inicial e o GM foi para `gm/`.
@@ -51,5 +52,14 @@ Suba para o GitHub, nos mesmos caminhos:
 
 Endereço direto: `https://cevasystem.github.io/Bipagem_GM/xd/`. O Site URL do Supabase do XD já está configurado com esse endereço.
 
-## 6. Usuários
+## 6. Publicar o Eaton – Caxias (17/12/2026)
+Suba para o GitHub, nos mesmos caminhos:
+- a pasta `caxias\` inteira (`index.html`, `css\estilo.css`, `img\logo-ceva.png`, `img\logo-eaton.png` e os 11 arquivos de `js\`);
+- `index.html` da raiz (cartão novo do Eaton – Caxias);
+- `img\logo-eaton.png`.
+
+Endereço direto: `https://cevasystem.github.io/Bipagem_GM/caxias/`. Fica no mesmo Supabase do HPE ("Apps CEVA", schema `caxias`).
+
+## 7. Usuários
 Cada sistema tem o seu login. Os usuários são criados dentro de cada sistema: **Administração → + Novo usuário**.
+No projeto "Apps CEVA" (HPE e Caxias) o login é o mesmo nos dois, com a mesma senha; o que muda é o perfil de cada sistema.
